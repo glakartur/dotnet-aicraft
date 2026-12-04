@@ -2,6 +2,8 @@
 
 ## Building from source
 
+Building needs the .NET 11 SDK. The `net10.0` tests also need the .NET 10 SDK, so install both (CI does the same).
+
 ```bash
 git clone https://github.com/glakartur/dotnet-aicraft
 cd dotnet-aicraft

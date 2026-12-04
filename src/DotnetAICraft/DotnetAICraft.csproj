@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <AssemblyName>dotnet-aicraft</AssemblyName>
     <RootNamespace>DotnetAICraft</RootNamespace>
     <Nullable>enable</Nullable>
@@ -31,6 +31,8 @@
     <AicraftDaemonProjectPath>$(MSBuildThisFileDirectory)../AICraftDaemon/AICraftDaemon.csproj</AicraftDaemonProjectPath>
     <AicraftDaemonBuildDir>$(MSBuildThisFileDirectory)../AICraftDaemon/bin/$(Configuration)/$(TargetFramework)/</AicraftDaemonBuildDir>
     <AicraftDaemonPublishDir>$(IntermediateOutputPath)AicraftDaemonPublish/</AicraftDaemonPublishDir>
+    <!-- Run once per target framework so each tools/<tfm>/any/ folder gets its own daemon -->
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);IncludeAicraftDaemonInPackage</TargetsForTfmSpecificContentInPackage>
   </PropertyGroup>
 
   <ItemGroup>
@@ -46,14 +48,14 @@
     <ProjectReference Include="../AICraftDaemon/AICraftDaemon.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
     <ProjectReference Include="../DotnetAICraft.Core/DotnetAICraft.Core.csproj" />
 
-    <PackageReference Include="System.CommandLine" Version="3.0.0-preview.7.26381.103" />
+    <PackageReference Include="System.CommandLine" Version="3.0.0" />
     <PackageReference Include="Microsoft.Build.Locator" Version="1.11.2" />
 
     <!-- Source Link -->
-    <PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.0.400" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.SourceLink.GitHub" Version="11.0.100" PrivateAssets="all" />
   </ItemGroup>
 
-  <Target Name="CopyAicraftDaemonToOutput" AfterTargets="Build" Condition="'$(SkipAicraftDaemonBuildTargets)' != 'true'">
+  <Target Name="CopyAicraftDaemonToOutput" AfterTargets="Build" Condition="'$(SkipAicraftDaemonBuildTargets)' != 'true' And '$(TargetFramework)' != ''">
     <ItemGroup>
       <AicraftDaemonArtifacts Include="$(AicraftDaemonBuildDir)aicraft-daemon*" />
     </ItemGroup>
@@ -61,7 +63,7 @@
     <Copy SourceFiles="@(AicraftDaemonArtifacts)" DestinationFolder="$(TargetDir)" SkipUnchangedFiles="true" />
   </Target>
 
-  <Target Name="CopyAicraftDaemonToPublish" AfterTargets="Publish" Condition="'$(SkipAicraftDaemonBuildTargets)' != 'true'">
+  <Target Name="CopyAicraftDaemonToPublish" AfterTargets="Publish" Condition="'$(SkipAicraftDaemonBuildTargets)' != 'true' And '$(TargetFramework)' != ''">
     <ItemGroup>
       <AicraftDaemonPublishedArtifacts Include="$(AicraftDaemonBuildDir)aicraft-daemon*" />
     </ItemGroup>
@@ -69,7 +71,7 @@
     <Copy SourceFiles="@(AicraftDaemonPublishedArtifacts)" DestinationFolder="$(PublishDir)" SkipUnchangedFiles="true" />
   </Target>
 
-  <Target Name="IncludeAicraftDaemonInPackage" BeforeTargets="GenerateNuspec" Condition="'$(SkipAicraftDaemonBuildTargets)' != 'true'">
+  <Target Name="IncludeAicraftDaemonInPackage" Condition="'$(SkipAicraftDaemonBuildTargets)' != 'true'">
     <ItemGroup>
       <TfmSpecificPackageFile Include="$(AicraftDaemonBuildDir)aicraft-daemon*">
         <PackagePath>tools/$(TargetFramework)/any/%(Filename)%(Extension)</PackagePath>

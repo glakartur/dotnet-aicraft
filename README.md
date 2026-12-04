@@ -30,6 +30,8 @@ dotnet tool install -g dotnet-aicraft
 
 Requires .NET 10 SDK or later. Works on **Linux, macOS and Windows**.
 
+The package has builds for .NET 10 and .NET 11. `dotnet tool install` picks the right build for your machine.
+
 ---
 
 ## Claude Code Plugin

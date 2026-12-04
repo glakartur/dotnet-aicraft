@@ -20,7 +20,9 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.x'
+          dotnet-version: |
+            10.x
+            11.x
 
       - name: Restore
         run: dotnet restore dotnet-aicraft.sln
@@ -33,3 +35,54 @@ jobs:
 
       - name: Pack (verify tool packs correctly)
         run: dotnet pack src/DotnetAICraft/DotnetAICraft.csproj -c Release --no-build --output ./nupkg
+
+      - name: Verify package layout
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import glob
+          import sys
+          import zipfile
+
+          packages = glob.glob("nupkg/*.nupkg")
+          if len(packages) != 1:
+              print(f"Expected one package in nupkg, found {len(packages)}")
+              sys.exit(1)
+
+          names = set(zipfile.ZipFile(packages[0]).namelist())
+          required = [
+              f"tools/{tfm}/any/{file}"
+              for tfm in ("net10.0", "net11.0")
+              for file in ("dotnet-aicraft.dll", "aicraft-daemon.dll")
+          ]
+          missing = [name for name in required if name not in names]
+          if missing:
+              print("Package is missing entries:")
+              for name in missing:
+                  print(f"- {name}")
+              sys.exit(1)
+
+          print("Package layout OK.")
+          PY
+
+  oldest-net10-sdk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            10.0.100
+            11.x
+
+      - name: Restore
+        run: dotnet restore dotnet-aicraft.sln
+
+      - name: Build
+        run: dotnet build dotnet-aicraft.sln -c Release --no-restore
+
+      - name: Test
+        run: dotnet test dotnet-aicraft.sln -c Release --no-build --verbosity normal
