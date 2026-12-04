@@ -14,8 +14,8 @@ execution: code
 
 - **Objective:** Narzędzie `dotnet-aicraft` i jego daemon używają najnowszych stabilnych wersji bibliotek i działają jednocześnie na .NET 10 i na .NET 11. Użytkownik z .NET 10 SDK instaluje i używa narzędzia tak jak teraz. Użytkownik z .NET 11 dostaje wersję zbudowaną dla .NET 11.
 - **Means:** Zmiana wersji pakietów NuGet i narzędzia `dotnet` w manifeście `.config/dotnet-tools.json`. Drugi docelowy framework `net11.0` obok `net10.0` we wszystkich projektach. Instalacja obu SDK w CI i w workflow publikacji.
-- **Product authority:** Prośba właściciela repozytorium: „Podnieś wersję bibliotek użytych w projekcie”. Odpowiedź właściciela w wątku `[Q1]` (2026-12-04): „chciałbym wspierać w tym samym czasie dotnet 10 i 11 (także na buildzie wysyłanym do gitlab package stora”. Sesja była bez dialogu. Każdą inną niejasność rozstrzyga najbezpieczniejsze założenie z sekcji Key Decisions.
-- **Open blockers:** Tylko publikacja do GitLab (pytanie `[Q2]`, Outstanding Questions). Pozostałe wymagania nie czekają na odpowiedź.
+- **Product authority:** Prośba właściciela repozytorium: „Podnieś wersję bibliotek użytych w projekcie”. Odpowiedź właściciela w wątku `[Q1]` (2026-12-04): „chciałbym wspierać w tym samym czasie dotnet 10 i 11 (także na buildzie wysyłanym do gitlab package stora”. Odpowiedź właściciela w wątku `[Q2]` (2026-12-04): „chodziło o paczkę nuget wysyłaną z poziomu ci/cd na nuget”. Celem publikacji jest więc nuget.org przez `.github/workflows/publish.yml`, a nie GitLab. Sesja była bez dialogu. Każdą inną niejasność rozstrzyga najbezpieczniejsze założenie z sekcji Key Decisions.
+- **Open blockers:** Brak. Pytanie `[Q2]` o publikację ma odpowiedź właściciela (patrz Key Decisions).
 
 ---
 
@@ -41,6 +41,7 @@ Pakiety MSBuild od wersji 18.10 mają zasoby `lib` tylko dla `net11.0` (oraz `ne
 - **Jedna paczka `dotnet-aicraft` ma pliki dla obu frameworków** (`[A10]`). `dotnet tool install` wybiera najnowszy framework, który działa na komputerze użytkownika. Nazwa paczki, komenda i schemat wersji nie zmieniają się. Odrzucone opcje: dwie paczki o różnych nazwach (zmiana publicznej nazwy), osobne wersje paczki dla każdego frameworku (użytkownik musi wybrać sam). Governs R8, R9, R10.
 - **`System.CommandLine` przechodzi z preview na stabilną wersję 3.0.0.** Ta sama główna wersja, a stabilna wersja usuwa zależność od preview w paczce narzędzia. Wersja 3.0.0 ma zasoby `net10.0`, więc działa dla obu frameworków. Odrzucona opcja: zostać na preview.7. Governs R3.
 - **Testy zostają na xunit v2.** `xunit` 2.9.3 to już najnowsza wersja v2. Migracja na `xunit.v3` to zmiana kodu testów, a nie podniesienie wersji. Odrzucona opcja: `xunit.v3` 4.0.4. Governs R1.
+- **Paczka z oboma frameworkami trafia do nuget.org przez istniejący workflow publikacji** (`[Q2]`). Właściciel potwierdził, że „gitlab package store” z `[Q1]` oznaczał paczkę NuGet, którą CI/CD wysyła do nuget.org. Cel publikacji, Trusted Publishing i sekret `NUGET_USER` nie zmieniają się. GitLab Package Registry nie jest celem tej pracy. Governs R10.
 - **Tylko wersje stabilne.** Wersje preview i rc mają większe ryzyko i nie są potrzebne do celu. Governs R1.
 
 ### Requirements
@@ -62,7 +63,7 @@ Pakiety MSBuild od wersji 18.10 mają zasoby `lib` tylko dla `net11.0` (oraz `ne
 
 - R8. Paczka `dotnet-aicraft` ma jedną nazwę i jedną wersję dla obu frameworków. Ma katalogi `tools/net10.0/any/` i `tools/net11.0/any/`. Każdy katalog ma `dotnet-aicraft` i `aicraft-daemon` zbudowane dla tego frameworku.
 - R9. `dotnet tool install` na komputerze tylko z .NET 10 instaluje wersję `net10.0`. Na komputerze z .NET 11 instaluje wersję `net11.0`.
-- R10. Workflow publikacji (`.github/workflows/publish.yml`) buduje i testuje oba frameworki i publikuje jedną paczkę z R8. Cel publikacji w GitLab czeka na odpowiedź w `[Q2]`.
+- R10. Workflow publikacji (`.github/workflows/publish.yml`) instaluje .NET 10 SDK i .NET 11 SDK, buduje i testuje oba frameworki i publikuje jedną paczkę z R8 do nuget.org, tak jak teraz (`[Q2]`).
 
 **Zachowanie i weryfikacja**
 
@@ -99,7 +100,7 @@ Tabela jest punktem startowym dla planu. Plan sprawdza wersje ponownie przed zmi
 - Centralne zarządzanie wersjami (`Directory.Packages.props`): poza zakresem. Ta zmiana nie jest potrzebna do celu.
 - Zależności przechodnie (np. `Microsoft.Extensions.*`): nie dodajemy ich jawnie.
 - Podniesienie wersji samego narzędzia (`<Version>0.1.0</Version>`): poza zakresem.
-- Nowy cel publikacji w tym repozytorium (np. GitLab Package Registry): nie dodajemy go, dopóki właściciel nie odpowie w `[Q2]`.
+- Nowy cel publikacji (np. GitLab Package Registry): poza zakresem. Paczka trafia tylko do nuget.org (`[Q2]`).
 
 ### Dependencies / Assumptions
 
@@ -107,13 +108,13 @@ Tabela jest punktem startowym dla planu. Plan sprawdza wersje ponownie przed zmi
 - Fakt (nuspec z NuGet, 2026-12-04): `Microsoft.Build.Framework` i `Microsoft.NET.StringTools` 18.9.6 mają grupę `net10.0`. Wersje 18.10.1, 18.11.0 i 18.12.2 mają grupę `net11.0` i nie mają `net10.0`.
 - Założenie: `Microsoft.Build.Locator` 1.11.2 domyślnie pomija SDK, które wymaga nowszego środowiska uruchomieniowego niż bieżące. Wtedy wersja `net10.0` nie rejestruje .NET 11 SDK. Plan to sprawdza (R6).
 - Założenie: `System.CommandLine` 3.0.0 może mieć zmiany API względem preview.7. Plan sprawdza listę zmian i testy komend w `tests/DotnetAICraft.Tests/Commands/`.
-- Fakt: repozytorium nie ma publikacji do GitLab. `.github/workflows/publish.yml` publikuje tylko do nuget.org. Patrz `[Q2]`.
+- Fakt: `.github/workflows/publish.yml` publikuje tylko do nuget.org (Trusted Publishing, `NuGet/login@v1`). To jest cel publikacji, o który chodziło właścicielowi (`[Q2]`).
 
 ### Outstanding Questions
 
 **Resolve Before Planning**
 
-- `[Q2]` (dotyczy tylko publikacji do GitLab w R10): Gdzie i jak paczka ma trafiać do GitLab Package Registry? Repozytorium nie ma takiej publikacji. Do odpowiedzi plan nie dodaje publikacji do GitLab. Paczka z R8 ma oba frameworki, więc każdy rejestr, do którego ktoś ją wyśle, dostaje oba.
+- Brak. `[Q2]` ma odpowiedź: paczka trafia do nuget.org przez `.github/workflows/publish.yml` (Key Decisions, R10).
 
 **Deferred to Planning**
 
@@ -130,4 +131,5 @@ Tabela jest punktem startowym dla planu. Plan sprawdza wersje ponownie przed zmi
 - `README.md`: „Requires .NET 10 SDK or later”.
 - Commit `c15b195` („packages update”): poprzednie podniesienie wersji, ten sam zestaw plików.
 - Wątek `[Q1]` w PR #2: decyzja właściciela o wsparciu .NET 10 i .NET 11.
+- Wątek `[Q2]` w PR #2: odpowiedź właściciela, że celem publikacji jest nuget.org przez CI/CD.
 - NuGet API (`api.nuget.org/v3-flatcontainer`, pliki nuspec) i metadane wydań .NET (`dotnetcli.blob.core.windows.net/dotnet/release-metadata`), stan na 2026-12-04: .NET 10 SDK 10.0.404, .NET 11 SDK 11.0.100 (2026-11-10).
