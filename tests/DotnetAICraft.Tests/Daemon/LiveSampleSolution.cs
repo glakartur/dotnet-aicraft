@@ -38,6 +38,8 @@ internal sealed class LiveSampleSolution : IAsyncDisposable
         }
     }
 
+    private static readonly TimeSpan FsEventsSettleDelay = TimeSpan.FromMilliseconds(1500);
+
     public string Root { get; }
 
     public DaemonServer Server { get; }
@@ -54,6 +56,12 @@ internal sealed class LiveSampleSolution : IAsyncDisposable
         var root = Path.Combine(Path.GetTempPath(), "aicraft-live-" + Guid.NewGuid().ToString("N"));
         CopyDirectory(FixtureRoot, root);
         prepare?.Invoke(root);
+
+        // macOS FSEvents reports changes made just before a watcher starts. Without
+        // this pause the copied project file raises a stale "metadata changed" event,
+        // which schedules a second load right after the first one.
+        if (OperatingSystem.IsMacOS())
+            await Task.Delay(FsEventsSettleDelay);
 
         var solutionPath = Path.Combine(root, "SampleSolution.sln");
         var server = serverFactory?.Invoke(solutionPath) ?? new DaemonServer(solutionPath);
