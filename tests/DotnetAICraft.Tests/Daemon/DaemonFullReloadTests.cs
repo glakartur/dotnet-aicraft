@@ -238,7 +238,10 @@ public sealed class DaemonFullReloadTests
             await start;
             await WaitUntilAsync(() => server.LoadAttemptCount >= 1);
             await Task.Delay(Debounce * 3);
-            Assert.Equal(1, server.LoadAttemptCount);
+            // The runtime may report the access error after the watcher is
+            // registered. That schedules one legitimate extra reload, so allow it.
+            // A recreate loop would raise the count far above this bound.
+            Assert.InRange(server.LoadAttemptCount, 1, 2);
         }
         finally
         {

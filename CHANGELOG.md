@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- `net11.0` target next to `net10.0`. One package holds a build and a daemon for each framework, and `dotnet tool install` picks the one that fits the machine.
 - `hierarchy` command — type inheritance lineage, the counterpart to `impls`.
   Returns a nested tree of a type's base types (`--direction up`) or derived
   types (`--direction down`), transitively across all solution projects and
@@ -24,6 +25,8 @@
   never interleaved with debug noise.
 
 ### Changed
+- Updated NuGet packages to the latest stable versions, including stable `System.CommandLine` 3.0.0, Roslyn 5.12.0 and CycloneDX 6.3.2. `Microsoft.Build.Framework` stays on 18.9.6 for `net10.0`.
+- Building from source needs the .NET 11 SDK.
 - The daemon now detects added, deleted, renamed and moved `.cs` files (also
   directory moves) and updates the in-memory solution in one step per batch.
   Before, only edits of existing files were picked up, so `refs`, `symbols`,

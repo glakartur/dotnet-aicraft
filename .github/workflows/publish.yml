@@ -22,7 +22,9 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.x'
+          dotnet-version: |
+            10.x
+            11.x
 
       - name: Extract version from tag
         id: version
@@ -38,7 +40,7 @@ jobs:
           dotnet build dotnet-aicraft.sln -c Release --no-restore
 
       - name: Test
-        run: dotnet test dotnet-aicraft.sln -c Release --no-build
+        run: dotnet test dotnet-aicraft.sln -c Release --no-build -m:1
 
       - name: Security gate - vulnerable packages
         run: |
