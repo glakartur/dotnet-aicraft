@@ -31,7 +31,7 @@ jobs:
         run: dotnet build dotnet-aicraft.sln -c Release --no-restore
 
       - name: Test
-        run: dotnet test dotnet-aicraft.sln -c Release --no-build --verbosity normal
+        run: dotnet test dotnet-aicraft.sln -c Release --no-build -m:1 --verbosity normal
 
       - name: Pack (verify tool packs correctly)
         run: dotnet pack src/DotnetAICraft/DotnetAICraft.csproj -c Release --no-build --output ./nupkg
@@ -85,4 +85,4 @@ jobs:
         run: dotnet build dotnet-aicraft.sln -c Release --no-restore
 
       - name: Test
-        run: dotnet test dotnet-aicraft.sln -c Release --no-build --verbosity normal
+        run: dotnet test dotnet-aicraft.sln -c Release --no-build -m:1 --verbosity normal

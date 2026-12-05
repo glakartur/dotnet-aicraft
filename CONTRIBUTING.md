@@ -16,7 +16,7 @@ dotnet pack src/DotnetAICraft/DotnetAICraft.csproj -c Release -o ./nupkg
 dotnet tool install -g --add-source ./nupkg dotnet-aicraft
 
 # Run tests
-dotnet test
+dotnet test -m:1
 ```
 
 ---
